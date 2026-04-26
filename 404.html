@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Mission Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f7f6f3;
+  --white: #ffffff;
+  --text: #1a1a1a;
+  --text-secondary: #5c5c5c;
+  --text-tertiary: #9a9a9a;
+  --border: #e2dfda;
+  --border-light: #eceae6;
+  --accent: #c33c3c;
+  --accent-soft: rgba(195,60,60,0.07);
+  --green: #3a7d5c;
+  --green-soft: rgba(58,125,92,0.08);
+  --sage: #7c9a82;
+  --sage-soft: rgba(124,154,130,0.1);
+  --clay: #b87356;
+  --clay-soft: rgba(184,115,86,0.1);
+  --slate: #6b839e;
+  --slate-soft: rgba(107,131,158,0.1);
+  --plum: #8b6e8e;
+  --plum-soft: rgba(139,110,142,0.1);
+  --amber: #c47a1a;
+  --amber-soft: rgba(196,122,26,0.08);
+  --surface: #f0eee9;
+  --radius: 4px;
+  --radius-lg: 8px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Inter', -apple-system, system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
+}
+
+/* ── Nav ── */
+.nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--white);
+  border-top: 1px solid var(--border);
+  display: flex; z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  padding: 10px 4px 8px; gap: 2px;
+  color: var(--text-tertiary); font-size: 10px; font-weight: 500;
+  letter-spacing: 0.04em; text-transform: uppercase;
+  cursor: pointer; transition: color 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-item.active { color: var(--sage); }
+
+/* ── Layout ── */
+.page { display: none; padding: 24px 20px 100px; max-width: 600px; margin: 0 auto; }
+.page.active { display: block; }
+
+.page-header { margin-bottom: 28px; padding-top: 8px; }
+.page-eyebrow {
+  font-size: 13px; font-weight: 500; text-transform: uppercase;
+  letter-spacing: 0.12em; color: var(--sage); margin-bottom: 6px;
+}
+.page-headline {
+  font-size: 28px; font-weight: 300; letter-spacing: -0.02em; line-height: 1.2;
+}
+.page-sub { color: var(--text-secondary); font-size: 14px; margin-top: 6px; font-weight: 300; }
+
+/* ── Card ── */
+.card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  margin-bottom: 16px;
+}
+.card-label {
+  font-size: 11px; font-weight: 500; text-transform: uppercase;
+  letter-spacing: 0.1em; color: var(--clay); margin-bottom: 16px;
+}
+.card-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+/* ── Tags ── */
+.tag {
+  font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 5px 12px; border-radius: 100px; display: inline-block;
+}
+.tag-sage { background: var(--sage-soft); color: var(--sage); }
+.tag-clay { background: var(--clay-soft); color: var(--clay); }
+.tag-slate { background: var(--slate-soft); color: var(--slate); }
+.tag-plum { background: var(--plum-soft); color: var(--plum); }
+.tag-green { background: var(--green-soft); color: var(--green); }
+.tag-amber { background: var(--amber-soft); color: var(--amber); }
+.tag-accent { background: var(--accent-soft); color: var(--accent); }
+
+/* ── Prose ── */
+.prose { font-size: 14px; line-height: 1.8; color: var(--text-secondary); font-weight: 300; }
+.prose strong { color: var(--text); font-weight: 500; }
+
+/* ── Divider ── */
+.divider { height: 1px; background: var(--border-light); margin: 20px 0; }
+
+/* ── Stat Grid ── */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.stat-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+.stat-box {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 18px 14px; text-align: center;
+}
+.stat-num { font-size: 28px; font-weight: 300; letter-spacing: -0.02em; }
+.stat-label {
+  font-size: 10px; font-weight: 500; text-transform: uppercase;
+  letter-spacing: 0.1em; color: var(--text-tertiary); margin-top: 4px;
+}
+
+/* ── Project Row ── */
+.project-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border-light);
+  cursor: pointer;
+}
+.project-row:last-child { border-bottom: none; }
+.project-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+.project-info { flex: 1; }
+.project-name { font-size: 15px; font-weight: 500; }
+.project-desc { font-size: 13px; color: var(--text-secondary); font-weight: 300; margin-top: 2px; }
+.project-arrow { color: var(--text-tertiary); font-size: 14px; }
+
+/* ── Quick Links ── */
+.link-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.link-tile {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 18px 16px;
+  cursor: pointer; transition: all 0.15s;
+  text-decoration: none; color: inherit; display: block;
+}
+.link-tile:hover { border-color: var(--sage); }
+.link-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 600; margin-bottom: 10px;
+}
+.link-name { font-size: 13px; font-weight: 500; }
+.link-sub { font-size: 11px; color: var(--text-tertiary); margin-top: 3px; font-weight: 400; }
+
+/* ── Schedule ── */
+.sched-item {
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+.sched-item:last-child { border-bottom: none; }
+.sched-time {
+  font-size: 12px; font-weight: 500; color: var(--text-tertiary);
+  width: 56px; flex-shrink: 0; padding-top: 2px;
+}
+.sched-content { flex: 1; }
+.sched-title { font-size: 14px; font-weight: 500; }
+.sched-desc { font-size: 13px; color: var(--text-secondary); font-weight: 300; margin-top: 2px; }
+.sched-tag { margin-top: 6px; }
+
+/* ── Task Board ── */
+.task-col-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 12px; margin-top: 24px;
+}
+.task-col-header:first-child { margin-top: 0; }
+.task-col-title {
+  font-size: 11px; font-weight: 500; text-transform: uppercase;
+  letter-spacing: 0.1em; color: var(--text-tertiary);
+}
+.task-col-count {
+  font-size: 11px; font-weight: 500; color: var(--text-tertiary);
+  background: var(--surface); padding: 2px 8px; border-radius: 100px;
+}
+
+.task-card {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 16px;
+  margin-bottom: 8px; position: relative;
+  cursor: pointer; transition: border-color 0.15s;
+}
+.task-card:hover { border-color: var(--sage); }
+.task-card-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; padding-right: 24px; }
+.task-card-desc { font-size: 13px; color: var(--text-secondary); font-weight: 300; line-height: 1.5; }
+.task-card-meta { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+.task-card-date { font-size: 11px; color: var(--text-tertiary); }
+.task-card .tag { font-size: 10px; padding: 3px 8px; }
+
+.task-actions {
+  position: absolute; top: 14px; right: 14px;
+  display: flex; gap: 4px;
+}
+.task-btn {
+  width: 24px; height: 24px; border-radius: 4px;
+  border: 1px solid var(--border); background: var(--white);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 12px; color: var(--text-tertiary);
+  transition: all 0.15s;
+}
+.task-btn:hover { border-color: var(--sage); color: var(--sage); }
+.task-btn.check:hover { border-color: var(--green); color: var(--green); }
+.task-btn.del:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── Add Task ── */
+.add-task-row {
+  display: flex; gap: 8px; margin-bottom: 20px;
+}
+.add-task-input {
+  flex: 1; background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px 14px;
+  font-size: 14px; font-family: inherit; color: var(--text);
+  font-weight: 300;
+}
+.add-task-input::placeholder { color: var(--text-tertiary); }
+.add-task-btn {
+  background: var(--sage); color: var(--white); border: none;
+  border-radius: var(--radius); padding: 12px 20px;
+  font-size: 13px; font-weight: 500; font-family: inherit;
+  letter-spacing: 0.04em; text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* ── Textarea ── */
+.text-input {
+  width: 100%; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px; color: var(--text); font-size: 14px;
+  font-family: inherit; resize: vertical; min-height: 56px;
+  font-weight: 300;
+}
+.text-input::placeholder { color: var(--text-tertiary); }
+
+/* ── Buttons ── */
+.btn {
+  display: block; width: 100%; padding: 14px;
+  border: none; border-radius: var(--radius);
+  font-size: 13px; font-weight: 500; font-family: inherit;
+  letter-spacing: 0.04em; text-transform: uppercase;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-sage { background: var(--sage); color: var(--white); }
+.btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.btn + .btn { margin-top: 10px; }
+
+/* ── Activity Feed ── */
+.feed-item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+.feed-item:last-child { border-bottom: none; }
+.feed-time { font-size: 11px; color: var(--text-tertiary); font-weight: 400; }
+.feed-text { font-size: 14px; font-weight: 300; margin-top: 3px; line-height: 1.5; }
+.feed-text strong { font-weight: 500; }
+
+/* ── Modal ── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.3);
+  z-index: 200; display: none; align-items: flex-end; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--white); border-radius: 16px 16px 0 0;
+  width: 100%; max-width: 600px; max-height: 80vh;
+  padding: 24px 20px 40px; overflow-y: auto;
+}
+.modal-handle {
+  width: 36px; height: 4px; border-radius: 2px;
+  background: var(--border); margin: 0 auto 20px;
+}
+.modal-title { font-size: 18px; font-weight: 500; margin-bottom: 20px; }
+
+/* ── Select ── */
+.select-row {
+  display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.select-pill {
+  padding: 8px 14px; border-radius: 100px;
+  border: 1px solid var(--border); background: var(--white);
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  transition: all 0.15s; font-family: inherit;
+}
+.select-pill.active { background: var(--text); color: var(--white); border-color: var(--text); }
+
+/* ── Today glance cards ── */
+.glance-row { display: flex; gap: 10px; margin-bottom: 10px; }
+.glance-card {
+  flex: 1; background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 16px;
+  min-width: 0;
+}
+.glance-label {
+  font-size: 10px; font-weight: 500; text-transform: uppercase;
+  letter-spacing: 0.08em; margin-bottom: 8px;
+}
+.glance-value { font-size: 15px; font-weight: 500; }
+.glance-sub { font-size: 12px; color: var(--text-secondary); font-weight: 300; margin-top: 3px; }
+
+/* ── Notes ── */
+.note-card {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 20px;
+  margin-bottom: 10px;
+}
+.note-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+.note-body { font-size: 13px; color: var(--text-secondary); font-weight: 300; line-height: 1.6; }
+.note-time { font-size: 11px; color: var(--text-tertiary); margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<!-- ═══ HOME ═══ -->
+<div id="page-home" class="page active">
+  <div class="page-header">
+    <div class="page-eyebrow">Mission Control</div>
+    <div class="page-headline" id="home-greeting">Good evening, Jesse</div>
+    <div class="page-sub" id="home-date"></div>
+  </div>
+  <div id="home-content"></div>
+</div>
+
+<!-- ═══ TASKS ═══ -->
+<div id="page-tasks" class="page">
+  <div class="page-header">
+    <div class="page-eyebrow">Tasks</div>
+    <div class="page-headline">Task Board</div>
+  </div>
+  <div id="tasks-content"></div>
+</div>
+
+<!-- ═══ SCHEDULE ═══ -->
+<div id="page-schedule" class="page">
+  <div class="page-header">
+    <div class="page-eyebrow">Schedule</div>
+    <div class="page-headline">Recurring</div>
+    <div class="page-sub">Automated workflows and check-ins</div>
+  </div>
+  <div id="schedule-content"></div>
+</div>
+
+<!-- ═══ PROJECTS ═══ -->
+<div id="page-projects" class="page">
+  <div class="page-header">
+    <div class="page-eyebrow">Projects</div>
+    <div class="page-headline">Active Work</div>
+  </div>
+  <div id="projects-content"></div>
+</div>
+
+<!-- ═══ LINKS ═══ -->
+<div id="page-links" class="page">
+  <div class="page-header">
+    <div class="page-eyebrow">Tools</div>
+    <div class="page-headline">Quick Links</div>
+  </div>
+  <div id="links-content"></div>
+</div>
+
+<!-- ═══ MODAL ═══ -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<!-- ═══ NAV ═══ -->
+<nav class="nav">
+  <div class="nav-item active" onclick="go('home')"><span>Home</span></div>
+  <div class="nav-item" onclick="go('tasks')"><span>Tasks</span></div>
+  <div class="nav-item" onclick="go('schedule')"><span>Schedule</span></div>
+  <div class="nav-item" onclick="go('projects')"><span>Projects</span></div>
+  <div class="nav-item" onclick="go('links')"><span>Tools</span></div>
+</nav>
+
+<script>
+// ═══════════════════════════
+// DATA
+// ═══════════════════════════
+
+const PROJECTS = [
+  {
+    id: 'golfpass', name: 'GolfPass+ Campaigns', color: 'var(--sage)',
+    status: 'Active', tagClass: 'tag-sage',
+    desc: 'Paid media across Meta, TikTok, Google — driving GolfPass+ subscriptions',
+    details: [
+      'Weekly AI playbook drops every Monday 8:30 AM ET',
+      'Rotates 6 value pillars: Savings, Peacock, Instruction, Content, Points, Protection',
+      'Maps to PGA Tour calendar + cultural moments',
+      'Briefs saved to golfpass-playbook/briefs/'
+    ]
+  },
+  {
+    id: 'fairway', name: 'Fairway Exchange', color: 'var(--clay)',
+    status: 'Pre-Launch', tagClass: 'tag-clay',
+    desc: 'Online marketplace for used golf equipment',
+    details: [
+      'Brand pillars: Hide Nothing, The Fair Way, Smarter Better Bidding',
+      'Building via Instagram organic + paid + content',
+      'Website: fairwayexchange.com',
+      'Masters Week campaign completed',
+      'Content shoot at Winter Park 9 completed'
+    ]
+  },
+  {
+    id: 'rdteam', name: 'AI R&D Team', color: 'var(--slate)',
+    status: 'Running', tagClass: 'tag-slate',
+    desc: '5-persona daily brainstorm for campaign ideas',
+    details: [
+      'MAX (Growth), JULES (Brand), SAM (Product), DANA (Data), RORY (Contrarian)',
+      'Runs daily at 8:00 AM UTC',
+      'Dashboard: rd-team/dashboard/index.html'
+    ]
+  },
+  {
+    id: 'fitness', name: 'Training Program', color: 'var(--plum)',
+    status: 'Phase 1', tagClass: 'tag-plum',
+    desc: 'Functional fitness — hip and back rehab integration',
+    details: [
+      'Phase 1: Foundation & Mobility (Weeks 1-4)',
+      '4 days/week: Mon/Tue/Thu/Fri',
+      'Monday check-ins via heartbeat',
+      'Sciatica tracking active',
+      'App: jcamdawg11.github.io/fitness'
+    ]
+  }
+];
+
+const SCHEDULE = [
+  { time: '8:00 AM', title: 'AI R&D Brainstorm', desc: 'Daily 5-persona ideation session', tag: 'Daily', tagClass: 'tag-slate' },
+  { time: '8:30 AM', title: 'GolfPass+ Playbook', desc: 'Weekly campaign brief generation', tag: 'Mon', tagClass: 'tag-sage' },
+  { time: 'Morning', title: 'Fitness Check-In', desc: 'Weekly workout review and adjustment', tag: 'Mon', tagClass: 'tag-plum' },
+  { time: 'Varies', title: 'Heartbeat', desc: 'System health check, email scan, memory maintenance', tag: '24h', tagClass: 'tag-amber' }
+];
+
+const LINKS = [
+  { name: 'Training App', sub: 'Workout tracker', url: 'https://jcamdawg11.github.io/fitness/', color: 'var(--plum)', colorSoft: 'var(--plum-soft)', initial: 'T' },
+  { name: 'R&D Dashboard', sub: 'Brainstorm output', url: '#', color: 'var(--slate)', colorSoft: 'var(--slate-soft)', initial: 'R' },
+  { name: 'Fairway Exchange', sub: 'fairwayexchange.com', url: 'https://fairwayexchange.com', color: 'var(--clay)', colorSoft: 'var(--clay-soft)', initial: 'F' },
+  { name: 'GolfPass Briefs', sub: 'Campaign playbook', url: '#', color: 'var(--sage)', colorSoft: 'var(--sage-soft)', initial: 'G' },
+  { name: 'GolfNow', sub: 'golfnow.com', url: 'https://golfnow.com', color: 'var(--green)', colorSoft: 'var(--green-soft)', initial: 'N' },
+  { name: 'GolfPass', sub: 'golfpass.com', url: 'https://golfpass.com', color: 'var(--amber)', colorSoft: 'var(--amber-soft)', initial: 'P' }
+];
+
+// ═══════════════════════════
+// STATE
+// ═══════════════════════════
+
+const SK = 'jc_mc_v1';
+const load = () => { try { return JSON.parse(localStorage.getItem(SK)) || {tasks:[],notes:[],feed:[]}; } catch { return {tasks:[],notes:[],feed:[]}; } };
+const save = s => localStorage.setItem(SK, JSON.stringify(s));
+
+function addTask(title, project, priority) {
+  const s = load();
+  s.tasks.push({
+    id: Date.now().toString(36),
+    title, project: project||'', priority: priority||'normal',
+    status: 'todo',
+    created: new Date().toISOString()
+  });
+  save(s);
+}
+
+function moveTask(id, status) {
+  const s = load();
+  const t = s.tasks.find(x => x.id === id);
+  if (t) { t.status = status; if (status==='done') t.completed = new Date().toISOString(); }
+  save(s);
+}
+
+function deleteTask(id) {
+  const s = load();
+  s.tasks = s.tasks.filter(x => x.id !== id);
+  save(s);
+}
+
+function addNote(title, body) {
+  const s = load();
+  s.notes.unshift({ id: Date.now().toString(36), title, body, created: new Date().toISOString() });
+  save(s);
+}
+
+function deleteNote(id) {
+  const s = load();
+  s.notes = s.notes.filter(x => x.id !== id);
+  save(s);
+}
+
+const today = () => new Date().toISOString().slice(0,10);
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function fmtDate(d) {
+  const dt = new Date(d+'T12:00:00');
+  return `${DAYS[dt.getDay()]}, ${MONTHS[dt.getMonth()]} ${dt.getDate()}`;
+}
+
+function fmtTime(iso) {
+  const d = new Date(iso);
+  const h = d.getHours(), m = d.getMinutes();
+  const ap = h >= 12 ? 'PM' : 'AM';
+  return `${h%12||12}:${m.toString().padStart(2,'0')} ${ap}`;
+}
+
+function fmtRelative(iso) {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff/60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins/60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs/24);
+  return `${days}d ago`;
+}
+
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning, Jesse';
+  if (h < 17) return 'Good afternoon, Jesse';
+  return 'Good evening, Jesse';
+}
+
+let currentPage = 'home';
+
+// ═══════════════════════════
+// NAV
+// ═══════════════════════════
+
+function go(p) {
+  currentPage = p;
+  document.querySelectorAll('.page').forEach(pg => pg.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach((n,i) =>
+    n.classList.toggle('active', ['home','tasks','schedule','projects','links'][i]===p));
+  render(p);
+}
+
+function render(p) {
+  ({home:rHome,tasks:rTasks,schedule:rSchedule,projects:rProjects,links:rLinks})[p]();
+}
+
+function openModal(html) {
+  document.getElementById('modal-content').innerHTML = html;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+// ═══════════════════════════
+// HOME
+// ═══════════════════════════
+
+function rHome() {
+  const d = today(), dt = new Date();
+  document.getElementById('home-greeting').textContent = greeting();
+  document.getElementById('home-date').textContent = fmtDate(d);
+
+  const s = load();
+  const todoCount = s.tasks.filter(t => t.status === 'todo').length;
+  const doingCount = s.tasks.filter(t => t.status === 'doing').length;
+  const doneToday = s.tasks.filter(t => t.status === 'done' && t.completed && t.completed.slice(0,10) === d).length;
+
+  const dow = dt.getDay();
+  const workoutMap = {1:'Lower Body — Hips & Glutes',2:'Upper Body — Pull & Core',4:'Lower Body — Posterior Chain',5:'Upper Body — Push & Rotation'};
+  const nextWorkout = workoutMap[dow] || null;
+
+  const c = document.getElementById('home-content');
+
+  c.innerHTML = `
+    <div class="glance-row">
+      <div class="glance-card">
+        <div class="glance-label" style="color:var(--sage)">To Do</div>
+        <div class="glance-value">${todoCount}</div>
+        <div class="glance-sub">${doingCount} in progress</div>
+      </div>
+      <div class="glance-card">
+        <div class="glance-label" style="color:var(--clay)">Done Today</div>
+        <div class="glance-value">${doneToday}</div>
+        <div class="glance-sub">tasks completed</div>
+      </div>
+    </div>
+
+    <div class="glance-row">
+      <div class="glance-card" style="flex:1">
+        <div class="glance-label" style="color:var(--plum)">Training</div>
+        <div class="glance-value">${nextWorkout || 'Rest Day'}</div>
+        <div class="glance-sub">${nextWorkout ? 'Phase 1 — Foundation & Mobility' : 'Recovery, golf, or hockey'}</div>
+      </div>
+    </div>
+
+    ${s.tasks.filter(t=>t.status==='todo').length ? `
+    <div class="card">
+      <div class="card-label">Up Next</div>
+      ${s.tasks.filter(t=>t.status==='todo').slice(0,4).map(t => `
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-light)">
+          <div style="width:6px;height:6px;border-radius:50%;background:${projectColor(t.project)};flex-shrink:0"></div>
+          <div style="flex:1">
+            <div style="font-size:14px;font-weight:500">${esc(t.title)}</div>
+            ${t.project ? `<div style="font-size:12px;color:var(--text-tertiary);margin-top:2px">${esc(t.project)}</div>` : ''}
+          </div>
+          <div class="task-btn check" onclick="event.stopPropagation();moveTask('${t.id}','doing');render('home')" title="Start">&#9654;</div>
+        </div>
+      `).join('')}
+      <div style="margin-top:14px">
+        <div class="btn btn-outline" onclick="go('tasks')" style="text-align:center;cursor:pointer">View all tasks</div>
+      </div>
+    </div>` : ''}
+
+    <div class="card">
+      <div class="card-label">Projects</div>
+      ${PROJECTS.map(p => `
+        <div class="project-row" onclick="go('projects')">
+          <div class="project-dot" style="background:${p.color}"></div>
+          <div class="project-info">
+            <div class="project-name">${p.name}</div>
+            <div class="project-desc">${p.desc}</div>
+          </div>
+          <span class="tag ${p.tagClass}">${p.status}</span>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="card">
+      <div class="card-label">Today's Schedule</div>
+      ${todaySchedule(dow)}
+    </div>
+
+    ${s.notes.length ? `
+    <div class="card">
+      <div class="card-label">Recent Notes</div>
+      ${s.notes.slice(0,3).map(n => `
+        <div style="padding:10px 0;border-bottom:1px solid var(--border-light)">
+          <div style="font-size:14px;font-weight:500">${esc(n.title)}</div>
+          <div style="font-size:13px;color:var(--text-secondary);font-weight:300;margin-top:3px;line-height:1.5">${esc(n.body).slice(0,120)}${n.body.length>120?'...':''}</div>
+          <div style="font-size:11px;color:var(--text-tertiary);margin-top:4px">${fmtRelative(n.created)}</div>
+        </div>
+      `).join('')}
+    </div>` : ''}
+  `;
+}
+
+function todaySchedule(dow) {
+  const items = [];
+  items.push(SCHEDULE[0]); // R&D daily
+  if (dow === 1) { items.push(SCHEDULE[1]); items.push(SCHEDULE[2]); } // Monday
+  items.push(SCHEDULE[3]); // Heartbeat
+
+  return items.map(s => `
+    <div class="sched-item">
+      <span class="sched-time">${s.time}</span>
+      <div class="sched-content">
+        <div class="sched-title">${s.title}</div>
+        <div class="sched-desc">${s.desc}</div>
+        <div class="sched-tag"><span class="tag ${s.tagClass}">${s.tag}</span></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function projectColor(name) {
+  const n = (name||'').toLowerCase();
+  if (n.includes('golfpass') || n.includes('golf pass')) return 'var(--sage)';
+  if (n.includes('fairway')) return 'var(--clay)';
+  if (n.includes('r&d') || n.includes('rd')) return 'var(--slate)';
+  if (n.includes('fitness') || n.includes('training')) return 'var(--plum)';
+  return 'var(--text-tertiary)';
+}
+
+function esc(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+// ═══════════════════════════
+// TASKS
+// ═══════════════════════════
+
+function rTasks() {
+  const s = load(), c = document.getElementById('tasks-content');
+  const todo = s.tasks.filter(t=>t.status==='todo');
+  const doing = s.tasks.filter(t=>t.status==='doing');
+  const done = s.tasks.filter(t=>t.status==='done').sort((a,b)=>new Date(b.completed||0)-new Date(a.completed||0));
+
+  c.innerHTML = `
+    <div class="add-task-row">
+      <input class="add-task-input" id="new-task" placeholder="Add a task..." onkeydown="if(event.key==='Enter')addNewTask()">
+      <button class="add-task-btn" onclick="addNewTask()">Add</button>
+    </div>
+
+    <div class="task-col-header">
+      <span class="task-col-title">To Do</span>
+      <span class="task-col-count">${todo.length}</span>
+    </div>
+    ${todo.length ? todo.map(t=>taskCard(t,'todo')).join('') : '<div class="prose" style="padding:8px 0;font-size:13px">Nothing queued</div>'}
+
+    <div class="task-col-header">
+      <span class="task-col-title">In Progress</span>
+      <span class="task-col-count">${doing.length}</span>
+    </div>
+    ${doing.length ? doing.map(t=>taskCard(t,'doing')).join('') : '<div class="prose" style="padding:8px 0;font-size:13px">Nothing active</div>'}
+
+    <div class="task-col-header">
+      <span class="task-col-title">Done</span>
+      <span class="task-col-count">${done.length}</span>
+    </div>
+    ${done.length ? done.slice(0,10).map(t=>taskCard(t,'done')).join('') : '<div class="prose" style="padding:8px 0;font-size:13px">Complete tasks to see them here</div>'}
+  `;
+}
+
+function taskCard(t, col) {
+  const actions = [];
+  if (col==='todo') {
+    actions.push(`<div class="task-btn" onclick="event.stopPropagation();moveTask('${t.id}','doing');rTasks()" title="Start">&#9654;</div>`);
+  }
+  if (col==='doing') {
+    actions.push(`<div class="task-btn check" onclick="event.stopPropagation();moveTask('${t.id}','done');rTasks()" title="Complete">&#10003;</div>`);
+    actions.push(`<div class="task-btn" onclick="event.stopPropagation();moveTask('${t.id}','todo');rTasks()" title="Back to To Do">&#9664;</div>`);
+  }
+  if (col==='done') {
+    actions.push(`<div class="task-btn" onclick="event.stopPropagation();moveTask('${t.id}','todo');rTasks()" title="Reopen">&#8634;</div>`);
+  }
+  actions.push(`<div class="task-btn del" onclick="event.stopPropagation();if(confirm('Delete this task?')){deleteTask('${t.id}');rTasks()}" title="Delete">&times;</div>`);
+
+  const pColor = projectColor(t.project);
+  const tagClass = t.project ? (
+    t.project.toLowerCase().includes('golfpass') ? 'tag-sage' :
+    t.project.toLowerCase().includes('fairway') ? 'tag-clay' :
+    t.project.toLowerCase().includes('r&d') ? 'tag-slate' :
+    t.project.toLowerCase().includes('fitness') ? 'tag-plum' : 'tag-amber'
+  ) : '';
+
+  return `
+    <div class="task-card" onclick="openTaskDetail('${t.id}')">
+      <div class="task-actions">${actions.join('')}</div>
+      <div class="task-card-title">${esc(t.title)}</div>
+      <div class="task-card-meta">
+        ${t.project ? `<span class="tag ${tagClass}">${esc(t.project)}</span>` : ''}
+        <span class="task-card-date">${fmtRelative(t.created)}</span>
+      </div>
+    </div>`;
+}
+
+function addNewTask() {
+  const input = document.getElementById('new-task');
+  const val = input.value.trim();
+  if (!val) return;
+  openModal(`
+    <div class="modal-title">New Task</div>
+    <div style="margin-bottom:16px">
+      <div style="font-size:14px;font-weight:500;margin-bottom:12px">${esc(val)}</div>
+      <div style="font-size:13px;color:var(--text-secondary);margin-bottom:8px">Project (optional)</div>
+      <div class="select-row" id="project-select">
+        <button class="select-pill" onclick="selectProject(this,'')" data-val="">None</button>
+        <button class="select-pill" onclick="selectProject(this,'GolfPass+')" data-val="GolfPass+">GolfPass+</button>
+        <button class="select-pill" onclick="selectProject(this,'Fairway Exchange')" data-val="Fairway Exchange">Fairway</button>
+        <button class="select-pill" onclick="selectProject(this,'R&D')" data-val="R&D">R&D</button>
+        <button class="select-pill" onclick="selectProject(this,'Fitness')" data-val="Fitness">Fitness</button>
+      </div>
+    </div>
+    <button class="btn btn-sage" onclick="confirmNewTask('${esc(val).replace(/'/g,"\\'")}')">Add Task</button>
+  `);
+}
+
+let selectedProject = '';
+function selectProject(el, val) {
+  selectedProject = val;
+  el.parentElement.querySelectorAll('.select-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function confirmNewTask(title) {
+  addTask(title, selectedProject);
+  selectedProject = '';
+  document.getElementById('new-task').value = '';
+  closeModal();
+  rTasks();
+}
+
+function openTaskDetail(id) {
+  const s = load();
+  const t = s.tasks.find(x => x.id === id);
+  if (!t) return;
+  openModal(`
+    <div class="modal-title">${esc(t.title)}</div>
+    <div style="margin-bottom:16px">
+      ${t.project ? `<span class="tag ${t.project.toLowerCase().includes('golfpass')?'tag-sage':t.project.toLowerCase().includes('fairway')?'tag-clay':t.project.toLowerCase().includes('r&d')?'tag-slate':'tag-plum'}">${esc(t.project)}</span>` : ''}
+      <span class="tag" style="background:var(--surface);color:var(--text-secondary);margin-left:6px">${t.status==='todo'?'To Do':t.status==='doing'?'In Progress':'Done'}</span>
+    </div>
+    <div style="font-size:13px;color:var(--text-tertiary);margin-bottom:20px">Created ${fmtRelative(t.created)}${t.completed ? ' — Completed '+fmtRelative(t.completed) : ''}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${t.status!=='doing'?`<button class="btn btn-sage" style="flex:1" onclick="moveTask('${t.id}','doing');closeModal();render(currentPage)">Start</button>`:''}
+      ${t.status!=='done'?`<button class="btn btn-sage" style="flex:1" onclick="moveTask('${t.id}','done');closeModal();render(currentPage)">Complete</button>`:''}
+      ${t.status==='done'?`<button class="btn btn-outline" style="flex:1" onclick="moveTask('${t.id}','todo');closeModal();render(currentPage)">Reopen</button>`:''}
+      <button class="btn btn-outline" style="flex:1;color:var(--accent);border-color:var(--accent)" onclick="if(confirm('Delete?')){deleteTask('${t.id}');closeModal();render(currentPage)}">Delete</button>
+    </div>
+  `);
+}
+
+// ═══════════════════════════
+// SCHEDULE
+// ═══════════════════════════
+
+function rSchedule() {
+  const c = document.getElementById('schedule-content');
+  c.innerHTML = `
+    <div class="card">
+      <div class="card-label">Daily</div>
+      <div class="sched-item">
+        <span class="sched-time">8:00 AM</span>
+        <div class="sched-content">
+          <div class="sched-title">AI R&D Team Brainstorm</div>
+          <div class="sched-desc">5-persona ideation: MAX, JULES, SAM, DANA, RORY generate fresh campaign concepts and strategic ideas</div>
+          <div class="sched-tag"><span class="tag tag-slate">Daily</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Weekly — Mondays</div>
+      <div class="sched-item">
+        <span class="sched-time">8:30 AM</span>
+        <div class="sched-content">
+          <div class="sched-title">GolfPass+ Playbook</div>
+          <div class="sched-desc">AI generates top 3 campaign concepts for the week. Rotates through value pillars, maps to PGA Tour calendar and cultural moments.</div>
+          <div class="sched-tag"><span class="tag tag-sage">Mon</span></div>
+        </div>
+      </div>
+      <div class="sched-item">
+        <span class="sched-time">Morning</span>
+        <div class="sched-content">
+          <div class="sched-title">Fitness Check-In</div>
+          <div class="sched-desc">Review last week's workouts, hip/back ratings, sciatica trend. Adjust program as needed.</div>
+          <div class="sched-tag"><span class="tag tag-plum">Mon</span></div>
+        </div>
+      </div>
+      <div class="sched-item">
+        <span class="sched-time">Morning</span>
+        <div class="sched-content">
+          <div class="sched-title">Memory Maintenance</div>
+          <div class="sched-desc">Review recent daily notes, promote insights to long-term memory, prune outdated info.</div>
+          <div class="sched-tag"><span class="tag tag-amber">Mon</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Always Running</div>
+      <div class="sched-item">
+        <span class="sched-time">24h</span>
+        <div class="sched-content">
+          <div class="sched-title">Heartbeat</div>
+          <div class="sched-desc">System health check. Email scan for urgent items. Escalates when something needs attention.</div>
+          <div class="sched-tag"><span class="tag tag-amber">Recurring</span></div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ═══════════════════════════
+// PROJECTS
+// ═══════════════════════════
+
+function rProjects() {
+  const c = document.getElementById('projects-content');
+  c.innerHTML = PROJECTS.map(p => `
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+            <div style="width:10px;height:10px;border-radius:50%;background:${p.color}"></div>
+            <div style="font-size:18px;font-weight:400">${p.name}</div>
+          </div>
+          <div style="font-size:14px;color:var(--text-secondary);font-weight:300">${p.desc}</div>
+        </div>
+        <span class="tag ${p.tagClass}">${p.status}</span>
+      </div>
+      <div class="divider"></div>
+      ${p.details.map(d => `
+        <div style="padding:6px 0;font-size:14px;font-weight:300;color:var(--text-secondary);line-height:1.6">
+          <span style="color:var(--text-tertiary);margin-right:8px">—</span>${d}
+        </div>
+      `).join('')}
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════
+// LINKS
+// ═══════════════════════════
+
+function rLinks() {
+  const s = load(), c = document.getElementById('links-content');
+  c.innerHTML = `
+    <div class="link-grid" style="margin-bottom:24px">
+      ${LINKS.map(l => `
+        <a class="link-tile" href="${l.url}" target="_blank" rel="noopener">
+          <div class="link-icon" style="background:${l.colorSoft};color:${l.color}">${l.initial}</div>
+          <div class="link-name">${l.name}</div>
+          <div class="link-sub">${l.sub}</div>
+        </a>
+      `).join('')}
+    </div>
+
+    <div class="card">
+      <div class="card-label">Quick Notes</div>
+      <div style="margin-bottom:16px">
+        <input class="add-task-input" id="note-title" placeholder="Title" style="margin-bottom:8px;width:100%">
+        <textarea class="text-input" id="note-body" placeholder="Note..." rows="2"></textarea>
+        <div style="margin-top:10px"><button class="btn btn-sage" onclick="saveNote()">Save Note</button></div>
+      </div>
+      ${s.notes.length ? s.notes.map(n => `
+        <div class="note-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div class="note-title">${esc(n.title)}</div>
+            <div class="task-btn del" onclick="if(confirm('Delete?')){deleteNote('${n.id}');rLinks()}" style="flex-shrink:0">&times;</div>
+          </div>
+          <div class="note-body">${esc(n.body)}</div>
+          <div class="note-time">${fmtRelative(n.created)}</div>
+        </div>
+      `).join('') : ''}
+    </div>
+  `;
+}
+
+function saveNote() {
+  const title = document.getElementById('note-title').value.trim();
+  const body = document.getElementById('note-body').value.trim();
+  if (!title && !body) return;
+  addNote(title || 'Note', body);
+  rLinks();
+}
+
+// ═══════════════════════════
+// INIT
+// ═══════════════════════════
+
+rHome();
+</script>
+</body>
+</html>
